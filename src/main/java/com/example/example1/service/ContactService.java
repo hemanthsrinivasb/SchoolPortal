@@ -10,30 +10,24 @@ import org.springframework.web.context.annotation.ApplicationScope;
 import org.springframework.web.context.annotation.RequestScope;
 import org.springframework.web.context.annotation.SessionScope;
 
-@Slf4j
 @Service
-//@RequestScope //bean created for every request,counter will be 1
-//@SessionScope //bean is created only once for entire session,counter will be incremented
-@ApplicationScope //beans is created only once at runtime
+@Slf4j
 public class ContactService {
 
-    private int counter=0;
-    public ContactService(){
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.example1.repository.ContactRepository contactRepository;
+
+    public ContactService() {
         System.out.println("contact service bean created!");
     }
 
-
-    public boolean saveMessageDetails(Contact contact){
-        boolean isSaved=true;
-        log.info(contact.toString());
+    public boolean saveMessageDetails(Contact contact) {
+        boolean isSaved = false;
+        contact.setStatus("OPEN");
+        Contact saved = contactRepository.save(contact);
+        if (saved != null && saved.getContactId() > 0) {
+            isSaved = true;
+        }
         return isSaved;
-    }
-
-    public int getCounter() {
-        return counter;
-    }
-
-    public void setCounter(int counter) {
-        this.counter = counter;
     }
 }

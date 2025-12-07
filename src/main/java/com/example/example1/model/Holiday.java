@@ -1,32 +1,20 @@
 package com.example.example1.model;
 
+import jakarta.persistence.*;
 import lombok.Data;
 
 @Data
-public class Holiday {
-    private final String day;
-    private final String reason;
-    private final Type type;
+@Entity
+@Table(name = "holidays")
+public class Holiday extends BaseEntity {
 
-//    public Holiday(String day, String reason, Type type) {
-//        this.day = day;
-//        this.reason = reason;
-//        this.type = type;
-//    }
+    @Id
+    private String holidayDay;
+    private String reason;
+    @Enumerated(EnumType.STRING)
+    private Type type;
 
-    public enum Type{
-        FESTIVAL,FEDERAL
+    public enum Type {
+        FESTIVAL, FEDERAL
     }
-
-//    public String getDay() {
-//        return day;
-//    }
-//
-//    public String getReason() {
-//        return reason;
-//    }
-//
-//    public Type getType() {
-//        return type;
-//    }
 }

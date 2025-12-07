@@ -45,8 +45,56 @@ Author URL: http://w3layouts.com
             <p class="" th:text="${'You logged in as - ' + roles}"></p>
         </div>
         
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-12">
+                <h4 class="text-center">Attendance Analytics</h4>
+                <canvas id="attendanceChart"></canvas>
+            </div>
+            <div class="col-lg-6 col-md-12">
+                <h4 class="text-center">Exam Performance</h4>
+                <canvas id="examChart"></canvas>
+            </div>
+        </div>
+
     </div>
 </section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var attendanceData = /*[[${attendanceData}]]*/ [];
+    var examScores = /*[[${examScores}]]*/ [];
+    
+    const ctx1 = document.getElementById('attendanceChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'],
+            datasets: [{
+                label: 'Attendance %',
+                data: attendanceData,
+                borderColor: 'rgb(75, 192, 192)',
+                tension: 0.1
+            }]
+        }
+    });
+
+    const ctx2 = document.getElementById('examChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Math', 'Science', 'English', 'History', 'Art'],
+            datasets: [{
+                label: 'Scores',
+                data: examScores,
+                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                borderColor: 'rgb(54, 162, 235)',
+                borderWidth: 1
+            }]
+        }
+    });
+    /*]]>*/
+</script>
 <!-- //login block -->
 
 <!-- footer block -->
