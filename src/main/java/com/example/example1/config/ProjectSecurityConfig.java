@@ -50,6 +50,7 @@ public class ProjectSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/courses", "/api/v1/holidays/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
@@ -62,7 +63,7 @@ public class ProjectSecurityConfig {
     @Order(2)
     public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/saveMsg", "/public/**",
-                        "/v3/api-docs/**", "/swagger-ui/**"))
+                        "/v3/api-docs/**", "/swagger-ui/**", "/ws/**"))
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/dashboard").authenticated()
                         .requestMatchers("/displayProfile").authenticated()
