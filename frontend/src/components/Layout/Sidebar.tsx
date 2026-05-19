@@ -2,20 +2,29 @@ import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import {
   LayoutDashboard, BookOpen, GraduationCap, ClipboardList,
-  Calendar, Bell, LogOut
+  Calendar, Bell, LogOut, Brain, TrendingUp, FileText, CalendarCog
 } from 'lucide-react';
 
-const navItems = [
-  { to: '/dashboard',     label: 'Dashboard',     icon: LayoutDashboard },
-  { to: '/courses',       label: 'Courses',        icon: BookOpen },
-  { to: '/grades',        label: 'Grades',         icon: GraduationCap },
-  { to: '/assignments',   label: 'Assignments',    icon: ClipboardList },
-  { to: '/timetable',     label: 'Timetable',      icon: Calendar },
-  { to: '/notifications', label: 'Notifications',  icon: Bell },
+const navBase = [
+  { to: '/dashboard',     label: 'Dashboard',    icon: LayoutDashboard },
+  { to: '/courses',       label: 'Courses',       icon: BookOpen },
+  { to: '/grades',        label: 'Grades',        icon: GraduationCap },
+  { to: '/assignments',   label: 'Assignments',   icon: ClipboardList },
+  { to: '/timetable',     label: 'Timetable',     icon: Calendar },
+  { to: '/notifications', label: 'Notifications', icon: Bell },
+  { to: '/tutor',         label: 'AI Tutor',      icon: Brain },
+  { to: '/predictions',   label: 'AI Insights',   icon: TrendingUp },
+  { to: '/exams',         label: 'Exams',         icon: FileText },
+];
+
+const navAdmin = [
+  { to: '/timetable-generator', label: 'AI Timetable', icon: CalendarCog },
 ];
 
 export default function Sidebar() {
   const { name, role, logout } = useAuthStore();
+  const isAdmin = role === 'ADMIN';
+  const items = isAdmin ? [...navBase, ...navAdmin] : navBase;
 
   return (
     <aside className="w-64 bg-base-100 shadow-lg flex flex-col">
@@ -26,8 +35,8 @@ export default function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 p-3 space-y-1">
-        {navItems.map(({ to, label, icon: Icon }) => (
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {items.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

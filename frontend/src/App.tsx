@@ -9,6 +9,10 @@ import Grades from './pages/Grades';
 import Assignments from './pages/Assignments';
 import Timetable from './pages/Timetable';
 import Notifications from './pages/Notifications';
+import Tutor from './pages/Tutor';
+import Predictions from './pages/Predictions';
+import Exams from './pages/Exams';
+import TimetableGenerator from './pages/TimetableGenerator';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn());
@@ -28,12 +32,16 @@ export default function App() {
 
       <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard"     element={<Dashboard />} />
-        <Route path="courses"       element={<Courses />} />
-        <Route path="grades"        element={<Grades />} />
-        <Route path="assignments"   element={<Assignments />} />
-        <Route path="timetable"     element={<Timetable />} />
-        <Route path="notifications" element={<Notifications />} />
+        <Route path="dashboard"           element={<Dashboard />} />
+        <Route path="courses"             element={<Courses />} />
+        <Route path="grades"              element={<Grades />} />
+        <Route path="assignments"         element={<Assignments />} />
+        <Route path="timetable"           element={<Timetable />} />
+        <Route path="notifications"       element={<Notifications />} />
+        <Route path="tutor"               element={<Tutor />} />
+        <Route path="predictions"         element={<Predictions />} />
+        <Route path="exams"               element={<Exams />} />
+        <Route path="timetable-generator" element={<TimetableGenerator />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
