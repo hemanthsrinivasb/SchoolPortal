@@ -2,7 +2,7 @@
 
 > **Full-stack AI-native campus OS** — intelligent tutoring, autonomous monitoring, digital twin forecasting, multimodal classroom, face-recognition attendance, voice chatbot, anomaly detection, Kafka event bus, and cloud-native deployment. Built on Spring Boot 3 + Spring AI + React 19 + TypeScript + OpenAI.
 
-![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)
+![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.3-6DB33F?style=flat&logo=spring-boot)
 ![Spring AI](https://img.shields.io/badge/Spring_AI-1.0.0--M6-6DB33F?style=flat&logo=spring)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)
@@ -73,7 +73,7 @@
 
 | Layer | Technology | Version | Notes |
 |---|---|---|---|
-| Backend | Spring Boot | 3.3.3 | Java 21, Maven |
+| Backend | Spring Boot | 3.3.3 | Java 25, Maven |
 | AI | Spring AI | 1.0.0-M6 | ChatClient pattern |
 | LLM | OpenAI API | — | `gpt-4o-mini` (configurable via `AI_MODEL`) |
 | Auth | JWT + BCrypt | — | Spring Security 6 RBAC |
