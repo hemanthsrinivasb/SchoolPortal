@@ -1,5 +1,6 @@
 package com.example.example1.service;
 
+import com.example.example1.event.CampusEventProducer;
 import com.example.example1.model.Assignment;
 import com.example.example1.model.AssignmentSubmission;
 import com.example.example1.model.Course;
@@ -22,6 +23,7 @@ public class AssignmentService {
     private final AssignmentSubmissionRepository submissionRepository;
     private final PersonRepository personRepository;
     private final CoursesRepository coursesRepository;
+    private final CampusEventProducer eventProducer;
 
     public Assignment createAssignment(Integer courseId, String title, String description,
                                        LocalDateTime dueDate, Integer maxScore) {
@@ -64,7 +66,10 @@ public class AssignmentService {
         sub.setContent(content);
         sub.setSubmittedAt(LocalDateTime.now());
         sub.setStatus(AssignmentSubmission.SubmissionStatus.PENDING);
-        return submissionRepository.save(sub);
+        AssignmentSubmission saved = submissionRepository.save(sub);
+        eventProducer.sendEvent("ASSIGNMENT_SUBMITTED", saved.getId(), student.getEmail(),
+                assignment.getTitle());
+        return saved;
     }
 
     public AssignmentSubmission gradeSubmission(Long submissionId, Integer score, String feedback) {

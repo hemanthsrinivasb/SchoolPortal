@@ -1,289 +1,338 @@
-# 🏫 EazySchool — Enterprise Learning Management System
+# AI Smart Campus Platform
 
-> A full-stack Spring Boot LMS with role-based access control, JWT REST API, attendance tracking, Caffeine caching, email notifications, and a responsive Thymeleaf UI — backed by H2 (local) or PostgreSQL (production).
+> **Full-stack AI-native campus OS** — intelligent tutoring, autonomous monitoring, digital twin forecasting, multimodal classroom, face-recognition attendance, voice chatbot, anomaly detection, Kafka event bus, and cloud-native deployment. Built on Spring Boot 3 + Spring AI + React 19 + TypeScript + Ollama.
+
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.3-6DB33F?style=flat&logo=spring-boot)
+![Spring AI](https://img.shields.io/badge/Spring_AI-1.0.0--M6-6DB33F?style=flat&logo=spring)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)
+![Kafka](https://img.shields.io/badge/Apache_Kafka-231F20?style=flat&logo=apache-kafka)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?style=flat&logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+**24 JPA entities. 15 AI services. Event-driven Kafka bus. Voice-enabled chatbot. Face recognition attendance.**
 
 ---
 
-## 🛠️ Tech Stack
+## What Makes This Different
 
-| Layer | Technology |
+| Standard LMS | AI Smart Campus Platform |
 |---|---|
-| 🖥️ Backend | Spring Boot 3.3.3, Spring MVC, Spring Security 6 |
-| 🔐 Auth | Form-based login (Thymeleaf) + JWT (REST API), BCrypt, RBAC |
-| 🤖 REST API | Spring MVC `@RestController` + JWT, Swagger/OpenAPI |
-| 🗄️ Database | H2 in-memory (default) / PostgreSQL (Docker/production) |
-| 📊 Caching | Caffeine (local) / configurable for Redis |
-| 📧 Email | Spring Mail (optional — enabled via env vars) |
-| 📄 API Docs | Springdoc OpenAPI / Swagger UI |
-| 🎛️ Templates | Thymeleaf 3 + Bootstrap 5 + Chart.js + Font Awesome |
-| 🐳 DevOps | Docker, docker-compose, GitHub Actions CI |
-| ☕ Language | Java 21 |
+| Manual grade entry | AI GPA prediction + risk alerts |
+| Static timetables | AI constraint-based timetable generator |
+| Basic attendance | Face recognition auto-attendance |
+| Text chatbot | Voice AI chatbot (SpeechRecognition + TTS) |
+| Manual reports | Autonomous daily campus monitor |
+| No anomaly detection | AI detects grade drops, attendance fraud, grading outliers |
+| No forecasting | Campus Digital Twin (attendance + dropout + faculty load) |
+| Basic course materials | OCR notes + lecture audio summarization |
+| No event bus | Kafka event-driven pipeline (attendance, grades, submissions) |
+| Single Docker container | 7-service stack + k8s + ELK + Prometheus |
 
 ---
 
-## ✨ Features
+## Architecture
 
-### 👥 User Management & Auth
-- Student registration / login (form-based + JWT API)
-- RBAC: **ADMIN** and **STUDENT** roles
-- BCrypt password hashing, Spring Security 6 integration
-- Dual security chains: form-login for web UI, stateless JWT for REST API
-
-### 📊 Dashboard & Analytics
-- Real-time stats from database: total students, courses, holidays, open contacts
-- Course listing from DB (replaces static mock data)
-- Chart.js visualizations for attendance and exam scores
-
-### 📅 Attendance Management
-- `Attendance` entity with `PRESENT`, `ABSENT`, `LATE` statuses
-- REST endpoints: mark attendance (Admin), view by student, summary with percentage
-- Per-course, per-student date-range queries
-
-### 📚 Course & Holiday Catalog
-- Dynamic course listing (Caffeine-cached, 10 min TTL)
-- Holiday browsing by type: `FESTIVAL` and `FEDERAL` (cached)
-- Public REST API for both
-
-### 📬 Contact & Email Notifications
-- Contact form with validation + status tracking (OPEN/CLOSE)
-- Admin panel to view and close contact messages
-- Email confirmation to sender + admin notification (when SMTP is configured)
-
-### 🛠️ Developer Tools
-- Swagger UI at `/swagger-ui.html`
-- Actuator health at `/actuator/health`
-- H2 console at `/h2-console` (local dev)
-- Environment-based config profiles (`dev` / `prod`)
+```
+┌────────────────────────────────────────────────────────────────┐
+│                 React 19 + TypeScript (Vite)                    │
+│  Dashboard│Tutor│Predictions│Exams│CampusTwin│AnomalyDashboard  │
+│  TimetableGenerator│Assignments│Grades│Notifications│Timetable  │
+│  Voice Chatbot (SpeechRecognition + SpeechSynthesis)           │
+└──────────────────────────┬─────────────────────────────────────┘
+                           │ JWT REST + WebSocket (STOMP)
+┌──────────────────────────▼─────────────────────────────────────┐
+│              Spring Boot 3.3.3  (port 7000)                     │
+│  15 REST API Controllers                                         │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │            Spring AI ChatClient (Ollama)                  │  │
+│  │  TutorService│PerformancePredictionService│ExamAiService  │  │
+│  │  TimetableGeneratorService│CampusMonitorService(@Scheduled)│ │
+│  │  CampusTwinService│AnomalyDetectionService│ChatbotService │  │
+│  │  MultimodalClassroomService│FaceAttendanceService         │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│  ┌───────────────────┐  ┌──────────────────────────────────┐   │
+│  │  Kafka (9092)     │  │  WebSocket (STOMP)               │   │
+│  │  campus-events    │  │  /ws → /queue/notifications      │   │
+│  │  Attend│Grade│Sub │  └──────────────────────────────────┘   │
+│  └───────────────────┘                                          │
+└──────────────────────────┬─────────────────────────────────────┘
+             │             │
+┌────────────▼──────┐  ┌───▼────────────────────┐
+│ campus-ai-service  │  │    PostgreSQL 16         │
+│ Python FastAPI     │  │   24+ JPA Entities       │
+│ port 8060          │  │   20+ Repositories       │
+│ OCR│Face Recog│STT │  └────────────────────────┘
+└────────────────────┘
+```
 
 ---
 
-## 📁 Project Structure
+## Tech Stack
+
+| Layer | Technology | Version | Notes |
+|---|---|---|---|
+| Backend | Spring Boot | 3.3.3 | Java 21, Maven |
+| AI | Spring AI | 1.0.0-M6 | ChatClient pattern |
+| LLM Runtime | Ollama | latest | deepseek-r1:latest |
+| Auth | JWT + BCrypt | — | Spring Security 6 RBAC |
+| Database | PostgreSQL 16 | prod | H2 for local dev |
+| Cache | Caffeine | — | In-memory with 10m TTL |
+| Event Bus | Apache Kafka | 7.5.0 | 3-topic campus event pipeline |
+| Python ML | FastAPI | 0.111.0 | Whisper + pytesseract + face_recognition |
+| Real-time | WebSocket STOMP | — | Live notifications push |
+| Frontend | React | 19 | Vite 6 + TypeScript |
+| Styling | TailwindCSS + DaisyUI | latest | Dark/light theme |
+| Animation | Framer Motion | latest | AnimatePresence transitions |
+| Charts | Recharts | latest | Line, Bar, Radar |
+| State | Zustand | latest | Persisted auth store |
+| DevOps | Docker Compose | v3.9 | 7-service stack |
+| K8s | Kubernetes manifests | v1 | namespace + 5 deployments + ingress |
+| Monitoring | Prometheus + Grafana | latest | /actuator/prometheus scrape |
+| Logging | ELK Stack | 8.12.0 | Elasticsearch + Logstash + Kibana |
+| CI/CD | GitHub Actions | — | Build + Docker Hub push on main |
+
+---
+
+## AI Features
+
+### AI Tutor
+- `TutorService`: explain any topic, generate MCQ/short-answer quizzes with per-answer evaluation, personalized study plans
+- `TutorApiController` at `/api/v1/tutor`: explain, quiz, quiz submission with score
+- **From Content** tab in Tutor.tsx: upload image → OCR + structured Markdown notes; upload audio → Whisper transcript + AI key points + review questions
+
+### Performance Predictions + GPA Forecasting
+- `PerformancePredictionService`: AI GPA prediction (0–10), confidence score, risk level (LOW/MEDIUM/HIGH/CRITICAL)
+- At-risk student detection: attendance < 75% OR avg grade < 60%; ranked by risk score
+- Weak subject identification: per-course trend analysis (IMPROVING/DECLINING/STABLE)
+- `PerformancePredictionApiController` at `/api/v1/predictions`
+
+### AI Exam Engine
+- `ExamAiService`: generate MCQ/short-answer/mixed exams from topic + difficulty prompt
+- AI auto-grading: per-answer evaluation with partial credit + feedback
+- Levenshtein plagiarism detection O(n×m) across all exam submissions
+- `ExamApiController` at `/api/v1/exams`
+
+### AI Timetable Generator
+- `TimetableGeneratorService`: constraint-based scheduling via AI — respects faculty availability, room capacity, course hours
+- Generates conflict-free weekly timetable from faculty + room + course inputs
+- `TimetableGeneratorApiController` at `/api/v1/ai-timetable`
+
+### Autonomous Campus Monitor (Phase 7)
+- `CampusMonitorService` with `@Scheduled`:
+  - 7 AM weekdays: scans at-risk students, generates personalized AI intervention messages, sends in-app notifications
+  - 6 PM weekdays: AI executive summary report broadcast to all admins
+  - 7-day cooldown per student prevents spam
+- Manual trigger: `POST /api/v1/campus-monitor/interventions/trigger-scan`
+- `CampusIntervention` entity persists all interventions with type, AI message, status
+
+### Campus Digital Twin (Phase 8)
+- `CampusTwinService`:
+  - **Attendance Forecast**: last 4 weeks attendance by day-of-week → AI predicts next N weeks with confidence intervals
+  - **Dropout Risk Monitor**: per-student classification (NONE/LOW/MEDIUM/HIGH) based on grade + attendance trajectory
+  - **Faculty Load Forecast**: timetable hours vs maxHoursPerWeek → highlights overloaded faculty
+- `CampusTwinApiController` at `/api/v1/campus-twin`
+- `CampusTwin.tsx`: LineChart (attendance), table (dropout risk), horizontal BarChart (faculty load)
+
+### Anomaly Detection Engine (Phase 14)
+- `AnomalyDetectionService` + `@Scheduled(cron = "0 0 2 * * SUN")` weekly scan:
+  - **Grade Drops**: flags > 25-point drop between consecutive grades
+  - **Attendance Fraud**: flags 100% attendance over 30+ days (statistically unlikely)
+  - **Grading Outliers**: flags courses with avg grade > 92% or < 40% across 10+ students
+- AI explanation for each anomaly; severities: LOW/MEDIUM/HIGH
+- `AnomalyDetectionApiController` at `/api/v1/anomalies`
+- `AnomalyDashboard.tsx`: severity summary, expandable anomaly cards with AI explanations, resolve button
+
+### Multimodal AI Classroom (Phase 10A)
+- `MultimodalClassroomService`:
+  - OCR via campus-ai-service → AI structures raw text into Markdown notes
+  - Audio via Whisper (campus-ai-service) → AI generates key points, main concepts, review questions
+- Frontend: 4th "From Content" tab in Tutor.tsx with file-upload dropzone for both modes
+
+### Face Recognition Attendance (Phase 10B)
+- Python `campus-ai-service` (port 8060): `face_recognition` library, embeddings stored in SQLite, confidence threshold 0.55
+- `FaceAttendanceService`: enroll face, recognize + auto-mark attendance
+- `MultimodalApiController` at `/api/v1/multimodal`: `/face/enroll`, `/face/scan`
+
+### Voice Campus Chatbot (Phase 15)
+- `ChatPanel.tsx` upgraded with:
+  - `SpeechRecognition` API: mic button + push-to-talk with Space bar
+  - `SpeechSynthesis` API: AI responses read aloud; toggle on/off
+  - Voice settings drawer: rate slider (0.5–2x), voice selection from system voices
+  - Recording pulse animation; auto-fill textarea from transcript
+
+### Role-Aware Campus Chatbot (RAG)
+- `CampusChatbotService` injects context based on role:
+  - STUDENT: timetable, attendance %, grades, upcoming assignments, notifications
+  - ADMIN: aggregate student count, at-risk count, contact messages, exam stats
+- Real-time responses via WebSocket STOMP + REST fallback
+
+### Kafka Event Bus (Phase 13)
+- `CampusEventProducer` publishes: `ATTENDANCE_MARKED`, `GRADE_UPDATED`, `ASSIGNMENT_SUBMITTED`
+- `CampusEventConsumer`: routes events, maintains in-memory counters, notifies admins on assignment submission
+- Admin endpoint: `GET /api/v1/admin/event-stats` — live event counters
+- Dashboard "Live Event Feed" auto-refreshes every 30s
+
+---
+
+## API Reference
+
+### Auth
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Login → JWT token |
+| POST | `/api/v1/auth/register` | Register new student |
+
+### AI Endpoints
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/tutor/explain` | AI topic explanation |
+| POST | `/api/v1/tutor/quiz` | Generate MCQ quiz |
+| POST | `/api/v1/tutor/quiz/{id}/submit` | Submit + auto-grade quiz |
+| POST | `/api/v1/tutor/study-plan` | AI personalized study plan |
+| POST | `/api/v1/predictions/gpa` | AI GPA prediction |
+| GET | `/api/v1/predictions/at-risk` | At-risk student list |
+| POST | `/api/v1/ai-timetable/generate` | AI timetable generation |
+| POST | `/api/v1/campus-monitor/interventions/trigger-scan` | Manual at-risk scan |
+| GET | `/api/v1/campus-twin/dashboard` | Full campus digital twin |
+| POST | `/api/v1/anomalies/scan` | Manual anomaly scan |
+| GET | `/api/v1/anomalies/reports` | Unresolved anomaly reports |
+| POST | `/api/v1/multimodal/extract-notes` | OCR image → structured notes |
+| POST | `/api/v1/multimodal/summarize-lecture` | Audio → lecture summary |
+| POST | `/api/v1/multimodal/face/enroll` | Enroll student face |
+| POST | `/api/v1/multimodal/face/scan` | Recognize face + mark attendance |
+
+### Default Credentials (DataInitializer seeds on startup)
+| Role | Email | Password |
+|---|---|---|
+| ADMIN | `admin@eazyschool.com` | `admin123` |
+| STUDENT | `student@eazyschool.com` | `student123` |
+
+---
+
+## Project Structure
 
 ```
 SchoolPortal/
 ├── src/main/java/com/example/example1/
-│   ├── AbcApplication.java            ← Entry point (@EnableCaching + @EnableJpaAuditing)
-│   ├── api/                           ← REST API layer (JWT-protected)
-│   │   ├── AuthApiController.java     ← POST /api/v1/auth/login, /register
-│   │   ├── StudentApiController.java  ← GET /api/v1/courses, /holidays
-│   │   ├── AdminApiController.java    ← Admin stats, contacts, students
-│   │   └── AttendanceApiController.java ← Attendance CRUD
-│   ├── config/
-│   │   ├── ProjectSecurityConfig.java ← Dual filter chains (API + Web)
-│   │   ├── DataInitializer.java       ← Seeds roles, admin user, holidays, courses
-│   │   └── WebConfig.java
-│   ├── controller/                    ← Thymeleaf MVC controllers
-│   │   ├── DashboardController.java   ← Real DB stats
-│   │   ├── ContactController.java
-│   │   ├── CourseController.java
-│   │   ├── HolidayController.java
-│   │   ├── HomeController.java
-│   │   └── LoginController.java
-│   ├── dto/                           ← Java Records
-│   │   ├── AuthRequest.java
-│   │   ├── RegisterRequest.java
-│   │   └── AuthResponse.java
-│   ├── model/                         ← JPA Entities
-│   │   ├── Person.java                ← User with Roles + Address
-│   │   ├── Attendance.java            ← Student attendance (PRESENT/ABSENT/LATE)
-│   │   ├── Course.java
-│   │   ├── Holiday.java               ← FESTIVAL / FEDERAL enum type
-│   │   ├── Contact.java               ← Contact messages
-│   │   ├── Roles.java
-│   │   ├── Address.java
-│   │   └── BaseEntity.java            ← JPA auditing (createdAt, createdBy...)
-│   ├── repository/                    ← Spring Data JPA repositories
-│   ├── security/
-│   │   ├── JwtUtil.java               ← Token generation + validation
-│   │   └── JwtAuthFilter.java         ← OncePerRequestFilter for /api/**
-│   └── service/
-│       ├── PersonService.java
-│       ├── ContactService.java        ← Saves + triggers email notification
-│       ├── AttendanceService.java
-│       └── EmailService.java          ← Spring Mail (gracefully skips if unconfigured)
-├── src/main/resources/
-│   ├── application.properties         ← Env-var-driven config
-│   ├── application-dev.yml            ← H2 + debug logging
-│   ├── application-prod.yml           ← PostgreSQL + production settings
-│   └── templates/                     ← Thymeleaf HTML templates
-│       ├── home.html, dashboard.html, courses.html, holidays.html
-│       ├── contact.html, about.html, login.html, error.html
-│       └── header.html, footer.html
-├── src/test/java/                     ← Unit tests (Mockito)
-│   └── com/example/example1/service/
-│       ├── PersonServiceTest.java
-│       └── ContactServiceTest.java
-├── Dockerfile                         ← Multi-stage Java 21 build
-├── docker-compose.yml                 ← Backend + PostgreSQL
-└── .github/workflows/ci.yml          ← GitHub Actions CI
+│   ├── api/                      # 15 REST API controllers
+│   │   ├── AdminApiController.java
+│   │   ├── CampusMonitorApiController.java
+│   │   ├── CampusTwinApiController.java
+│   │   ├── AnomalyDetectionApiController.java
+│   │   ├── MultimodalApiController.java
+│   │   ├── ExamApiController.java
+│   │   ├── TimetableGeneratorApiController.java
+│   │   ├── TutorApiController.java
+│   │   └── ... (8 more)
+│   ├── config/                   # Spring config (AI, Security, WS, Kafka)
+│   ├── event/                    # Kafka producer + consumer + CampusEvent record
+│   ├── model/                    # 26 JPA entities
+│   ├── repository/               # 21 Spring Data repositories
+│   └── service/                  # 15 AI + business services
+│       ├── CampusMonitorService.java   (autonomous @Scheduled)
+│       ├── CampusTwinService.java      (digital twin forecasting)
+│       ├── AnomalyDetectionService.java
+│       ├── MultimodalClassroomService.java
+│       ├── FaceAttendanceService.java
+│       ├── TutorService.java
+│       ├── PerformancePredictionService.java
+│       ├── ExamAiService.java
+│       └── ... (7 more)
+├── frontend/                     # React 19 + TypeScript + Vite
+│   └── src/
+│       ├── pages/                # 14 pages
+│       │   ├── Dashboard.tsx     (stats + autonomous monitor panel)
+│       │   ├── CampusTwin.tsx    (digital twin charts)
+│       │   ├── AnomalyDashboard.tsx
+│       │   ├── Tutor.tsx         (learn + quiz + study plan + from content)
+│       │   └── ... (10 more)
+│       └── components/
+│           └── Chatbot/ChatPanel.tsx   (voice AI chatbot)
+├── campus-ai-service/            # Python FastAPI microservice
+│   ├── main.py                   # OCR + face recognition + Whisper STT
+│   ├── requirements.txt
+│   └── Dockerfile
+├── k8s/                          # Kubernetes manifests
+│   ├── namespace.yaml
+│   ├── postgres-deployment.yaml
+│   ├── kafka-deployment.yaml
+│   ├── backend-deployment.yaml
+│   ├── frontend-deployment.yaml
+│   └── ingress.yaml
+├── prometheus/prometheus.yml     # Prometheus scrape config
+├── logstash/pipeline/            # Logstash JSON log pipeline
+├── docker-compose.yml            # 7-service local stack
+├── docker-compose.monitoring.yml # Prometheus + Grafana overlay
+├── docker-compose.elk.yml        # ELK stack overlay
+└── .github/workflows/ci.yml      # Build + Docker Hub push
 ```
 
 ---
 
-## 🚀 Quick Start — Running Locally (No Docker)
+## Quick Start
 
-> The backend uses **H2 in-memory database** by default. No PostgreSQL needed for local dev.
-
-### Step 1 — Start the Backend
+### Path A — Local H2 (zero external dependencies)
 
 ```bash
-cd SchoolPortal
+# Start Ollama and pull AI model
+ollama pull deepseek-r1:latest
 
-# Windows (PowerShell / CMD):
-.\mvnw.cmd spring-boot:run
-
-# Mac / Linux:
+# Start backend (H2 in-memory, Kafka disabled gracefully)
 ./mvnw spring-boot:run
+
+# Start frontend
+cd frontend && npm install && npm run dev
 ```
 
-Backend starts at → **http://localhost:7000**
+Open http://localhost:5173 — login with `admin@eazyschool.com / admin123`.
 
-| URL | Description |
-|---|---|
-| `http://localhost:7000` | Home page |
-| `http://localhost:7000/swagger-ui.html` | REST API docs (Swagger) |
-| `http://localhost:7000/actuator/health` | Health check |
-| `http://localhost:7000/h2-console` | H2 DB browser |
-
-### Default Seeded Accounts
-
-| Role | Email | Password |
-|---|---|---|
-| ADMIN | `admin@school.com` | `admin123` |
-
----
-
-## 🐳 Docker — Full Stack (Backend + PostgreSQL)
+### Path B — Full Docker stack
 
 ```bash
-cd SchoolPortal
+docker compose up -d
 
-# Build and start all services:
-docker-compose up --build
+# Pull AI model (first run)
+docker exec school-ollama ollama pull deepseek-r1:latest
 
-# Stop:
-docker-compose down
+# Optional: Prometheus + Grafana monitoring
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 
-# Stop and remove all data:
-docker-compose down -v
+# Optional: ELK centralized logging
+docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d
 ```
 
 | Service | URL |
 |---|---|
-| Backend | http://localhost:7000 |
+| Frontend | http://localhost |
+| Backend API | http://localhost:7000 |
 | Swagger UI | http://localhost:7000/swagger-ui.html |
-| Health | http://localhost:7000/actuator/health |
-| PostgreSQL | localhost:5432 |
+| Campus AI Service | http://localhost:8060/docs |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 (admin/admin) |
+| Kibana | http://localhost:5601 |
 
 ---
 
-## 🔐 REST API Reference
-
-All REST endpoints live under `/api/v1/`. Use JWT tokens for protected endpoints:
-
-```
-Authorization: Bearer <token>
-```
-
-### Auth Endpoints (Public)
-
-| Method | URL | Description |
-|---|---|---|
-| `POST` | `/api/v1/auth/login` | Login → returns JWT |
-| `POST` | `/api/v1/auth/register` | Register new student → returns JWT |
-
-**Login request:**
-```json
-{ "email": "admin@school.com", "password": "admin123" }
-```
-
-**Response:**
-```json
-{ "token": "eyJ...", "name": "Admin", "email": "admin@school.com", "role": "ADMIN" }
-```
-
-### Public Endpoints (No auth needed)
-
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/api/v1/courses` | List all courses (cached) |
-| `GET` | `/api/v1/holidays` | List all holidays (cached) |
-| `GET` | `/api/v1/holidays/{type}` | Filter by FESTIVAL or FEDERAL |
-
-### Student Endpoints (JWT required)
-
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/api/v1/attendance/student/{id}` | Attendance records for a student |
-| `GET` | `/api/v1/attendance/student/{id}/summary` | Present/absent count + percentage |
-
-### Admin Endpoints (ADMIN role + JWT)
-
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/api/v1/admin/dashboard/stats` | Live counts: students, courses, holidays, open contacts |
-| `GET` | `/api/v1/admin/contacts` | All open contact messages |
-| `PATCH` | `/api/v1/admin/contacts/{id}/close` | Close a contact message |
-| `GET` | `/api/v1/admin/students` | List all registered students |
-| `POST` | `/api/v1/attendance/mark` | Mark attendance (studentId, courseId, date, status) |
-| `GET` | `/api/v1/attendance/range` | All attendance between two dates |
-
----
-
-## ⚙️ Environment Variables
-
-All variables have defaults for local dev. Override for production:
+## Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` | `7000` | Server port |
-| `DB_URL` | `jdbc:h2:mem:schoolportal` | Database JDBC URL |
-| `DB_DRIVER` | `org.h2.Driver` | JDBC driver |
-| `DB_USER` | `sa` | Database username |
-| `DB_PASSWORD` | *(empty)* | Database password |
-| `DB_DIALECT` | `org.hibernate.dialect.H2Dialect` | Hibernate dialect |
-| `JWT_SECRET` | *(built-in base64 key)* | **Change in production!** |
-| `JWT_EXPIRATION` | `86400000` | JWT TTL in ms (24 hours) |
-| `MAIL_HOST` | *(empty — mail disabled)* | SMTP host (e.g. smtp.gmail.com) |
-| `MAIL_USERNAME` | *(empty)* | SMTP username |
-| `MAIL_PASSWORD` | *(empty)* | SMTP password / App password |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama LLM server |
+| `AI_MODEL` | `deepseek-r1:latest` | Chat model name |
+| `DB_URL` | H2 in-memory | PostgreSQL JDBC URL in production |
+| `DB_USER` / `DB_PASSWORD` | `sa` / empty | Database credentials |
+| `JWT_SECRET` | base64 key | HMAC-SHA512 signing key |
+| `JWT_EXPIRATION` | `86400000` | Token TTL in milliseconds (24h) |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka broker address |
+| `CAMPUS_AI_SERVICE_URL` | `http://localhost:8060` | Python microservice URL |
+| `MAIL_HOST` | `smtp.gmail.com` | SMTP server (optional) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | empty | SMTP credentials |
+| `DOCKER_USERNAME` / `DOCKER_PASSWORD` | — | GitHub Actions Docker Hub secrets |
 
 ---
 
-## 🏗️ Building for Production
+## Why This Project
 
-```bash
-# Windows:
-.\mvnw.cmd clean package -DskipTests
-
-# Mac / Linux:
-./mvnw clean package -DskipTests
-
-# Output: target/eazy-school-1.0.0.jar
-java -jar target/eazy-school-1.0.0.jar
-```
-
----
-
-## 🧪 Running Tests
-
-```bash
-# Windows:
-.\mvnw.cmd test
-
-# Mac / Linux:
-./mvnw test
-```
-
-Tests cover `PersonService` (create user, password encoding, role assignment) and `ContactService` (status setting, email trigger, DB persistence) using Mockito.
-
----
-
-## 📖 See Also
-
-- [PREREQUISITES.md](./PREREQUISITES.md) — What to install before running
-- [DEPLOY.md](./DEPLOY.md) — How to deploy to Render, Railway, and VPS
-
----
-
-*Built with ❤️ using Spring Boot 3.3.3 + Spring Security 6 + Thymeleaf + Java 21*
+This platform demonstrates enterprise-grade AI application architecture at campus scale: event-driven Kafka pipeline decoupling attendance, grade, and submission events; Spring AI ChatClient integration with Ollama for 8 distinct AI services; autonomous scheduled background jobs with @Scheduled for daily campus monitoring; a Python FastAPI microservice handling computer-vision tasks (face recognition via `face_recognition` library, OCR via Tesseract, audio transcription via Whisper) integrated via RestTemplate; real-time notifications via WebSocket STOMP; Spring Security 6 JWT RBAC with dual filter chains; and Kubernetes-ready deployment with Prometheus observability and ELK centralized logging. Every AI feature uses structured prompting with deterministic output parsing — no hallucination-prone free-form responses.

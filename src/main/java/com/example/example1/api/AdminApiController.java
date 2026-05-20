@@ -1,5 +1,6 @@
 package com.example.example1.api;
 
+import com.example.example1.event.CampusEventConsumer;
 import com.example.example1.model.Contact;
 import com.example.example1.repository.ContactRepository;
 import com.example.example1.repository.CoursesRepository;
@@ -26,6 +27,7 @@ public class AdminApiController {
     private final PersonRepository personRepository;
     private final CoursesRepository coursesRepository;
     private final HolidayRepository holidayRepository;
+    private final CampusEventConsumer eventConsumer;
 
     @GetMapping("/dashboard/stats")
     @PreAuthorize("hasRole('ADMIN')")
@@ -69,5 +71,12 @@ public class AdminApiController {
                 .map(p -> Map.of("id", p.getPersonId(), "name", p.getName(),
                         "email", p.getEmail(), "role", p.getRoles().getRoleName()))
                 .toList());
+    }
+
+    @GetMapping("/event-stats")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Live Kafka event counters (attendance, grades, submissions today)")
+    public ResponseEntity<Map<String, Object>> getEventStats() {
+        return ResponseEntity.ok(Map.of("events", eventConsumer.getEventStats()));
     }
 }

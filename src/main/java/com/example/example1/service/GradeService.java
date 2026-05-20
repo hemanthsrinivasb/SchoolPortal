@@ -1,5 +1,6 @@
 package com.example.example1.service;
 
+import com.example.example1.event.CampusEventProducer;
 import com.example.example1.model.Course;
 import com.example.example1.model.Grade;
 import com.example.example1.model.Person;
@@ -20,6 +21,7 @@ public class GradeService {
     private final GradeRepository gradeRepository;
     private final PersonRepository personRepository;
     private final CoursesRepository coursesRepository;
+    private final CampusEventProducer eventProducer;
 
     public Grade addGrade(Integer studentId, Integer courseId, Grade.ExamType examType,
                           Double score, Double maxScore, String semester, String academicYear) {
@@ -37,7 +39,10 @@ public class GradeService {
         grade.setGrade(calculateLetterGrade(score, maxScore));
         grade.setSemester(semester);
         grade.setAcademicYear(academicYear);
-        return gradeRepository.save(grade);
+        Grade saved = gradeRepository.save(grade);
+        eventProducer.sendEvent("GRADE_UPDATED", saved.getId(), "system",
+                "student=" + studentId + " course=" + courseId + " score=" + score + "/" + maxScore);
+        return saved;
     }
 
     public List<Grade> getGradesForStudent(Integer studentId) {

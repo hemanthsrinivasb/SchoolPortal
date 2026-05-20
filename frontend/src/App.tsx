@@ -13,6 +13,8 @@ import Tutor from './pages/Tutor';
 import Predictions from './pages/Predictions';
 import Exams from './pages/Exams';
 import TimetableGenerator from './pages/TimetableGenerator';
+import CampusTwin from './pages/CampusTwin';
+import AnomalyDashboard from './pages/AnomalyDashboard';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn());
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="predictions"         element={<Predictions />} />
         <Route path="exams"               element={<Exams />} />
         <Route path="timetable-generator" element={<TimetableGenerator />} />
+        <Route path="campus-twin"         element={<CampusTwin />} />
+        <Route path="anomaly-dashboard"   element={<AnomalyDashboard />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

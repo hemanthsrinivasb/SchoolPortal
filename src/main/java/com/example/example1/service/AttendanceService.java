@@ -1,5 +1,6 @@
 package com.example.example1.service;
 
+import com.example.example1.event.CampusEventProducer;
 import com.example.example1.model.Attendance;
 import com.example.example1.model.Course;
 import com.example.example1.model.Person;
@@ -20,6 +21,7 @@ public class AttendanceService {
     private final AttendanceRepository attendanceRepository;
     private final PersonRepository personRepository;
     private final CoursesRepository coursesRepository;
+    private final CampusEventProducer eventProducer;
 
     public Attendance markAttendance(Integer personId, Integer courseId, LocalDate date, Attendance.AttendanceStatus status) {
         Person student = personRepository.findById(personId)
@@ -32,7 +34,10 @@ public class AttendanceService {
         attendance.setCourse(course);
         attendance.setDate(date);
         attendance.setStatus(status);
-        return attendanceRepository.save(attendance);
+        Attendance saved = attendanceRepository.save(attendance);
+        eventProducer.sendEvent("ATTENDANCE_MARKED", saved.getId(), "system",
+                "student=" + personId + " course=" + courseId + " status=" + status.name());
+        return saved;
     }
 
     public List<Attendance> getAttendanceForStudent(Integer personId) {

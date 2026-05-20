@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, Brain, Calendar, CheckCircle, XCircle } from 'lucide-react';
+import { BookOpen, Brain, Calendar, CheckCircle, XCircle, Image, Mic, Upload } from 'lucide-react';
 import api from '../api/apiClient';
 import toast from 'react-hot-toast';
 
-type Tab = 'learn' | 'quiz' | 'studyplan';
+type Tab = 'learn' | 'quiz' | 'studyplan' | 'content';
 
 interface QuizQuestion {
   question: string;
@@ -47,6 +47,18 @@ export default function Tutor() {
   const [examDate, setExamDate]   = useState('');
   const [plan, setPlan]           = useState('');
   const [planLoading, setPlanLoading] = useState(false);
+
+  // From Content tab
+  type ContentMode = 'image' | 'audio';
+  const [contentMode, setContentMode]       = useState<ContentMode>('image');
+  const [contentSubject, setContentSubject] = useState('');
+  const [imageFile, setImageFile]           = useState<File | null>(null);
+  const [audioFile, setAudioFile]           = useState<File | null>(null);
+  const [extractedNotes, setExtractedNotes] = useState<{ rawText: string; structuredNotes: string } | null>(null);
+  const [lectureSummary, setLectureSummary] = useState<{ transcript: string; keyPoints: string; mainConcepts: string; reviewQuestions: string } | null>(null);
+  const [contentLoading, setContentLoading] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
 
   const explain = async () => {
     if (!topic.trim()) { toast.error('Enter a topic'); return; }
@@ -95,10 +107,38 @@ export default function Tutor() {
     finally { setPlanLoading(false); }
   };
 
+  const extractNotes = async () => {
+    if (!imageFile) { toast.error('Select an image file'); return; }
+    setContentLoading(true);
+    setExtractedNotes(null);
+    try {
+      const form = new FormData();
+      form.append('file', imageFile);
+      if (contentSubject) form.append('subject', contentSubject);
+      const res = await api.post('/multimodal/extract-notes', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setExtractedNotes(res.data);
+    } catch { toast.error('Note extraction failed'); }
+    finally { setContentLoading(false); }
+  };
+
+  const summarizeLecture = async () => {
+    if (!audioFile) { toast.error('Select an audio file'); return; }
+    setContentLoading(true);
+    setLectureSummary(null);
+    try {
+      const form = new FormData();
+      form.append('file', audioFile);
+      const res = await api.post('/multimodal/summarize-lecture', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setLectureSummary(res.data);
+    } catch { toast.error('Lecture summarization failed'); }
+    finally { setContentLoading(false); }
+  };
+
   const tabs: { key: Tab; label: string; icon: typeof BookOpen }[] = [
     { key: 'learn',     label: 'Learn',       icon: BookOpen },
     { key: 'quiz',      label: 'Quiz Me',      icon: Brain },
     { key: 'studyplan', label: 'Study Plan',   icon: Calendar },
+    { key: 'content',   label: 'From Content', icon: Image },
   ];
 
   return (
@@ -278,6 +318,129 @@ export default function Tutor() {
             )}
           </motion.div>
         )}
+        {/* ── From Content Tab ── */}
+        {tab === 'content' && (
+          <motion.div key="content" variants={fadeUp} initial="hidden" animate="show" exit="hidden" className="space-y-4">
+            {/* Mode toggle */}
+            <div className="tabs tabs-boxed">
+              <button className={`tab gap-2 ${contentMode === 'image' ? 'tab-active' : ''}`}
+                onClick={() => { setContentMode('image'); setExtractedNotes(null); }}>
+                <Image size={14} /> Image / Notes
+              </button>
+              <button className={`tab gap-2 ${contentMode === 'audio' ? 'tab-active' : ''}`}
+                onClick={() => { setContentMode('audio'); setLectureSummary(null); }}>
+                <Mic size={14} /> Audio / Lecture
+              </button>
+            </div>
+
+            {contentMode === 'image' && (
+              <div className="space-y-4">
+                <div className="card bg-base-100 shadow-md">
+                  <div className="card-body space-y-3">
+                    <h2 className="font-bold text-lg">Extract Notes from Image</h2>
+                    <input className="input input-bordered w-full" placeholder="Subject (optional)"
+                      value={contentSubject} onChange={e => setContentSubject(e.target.value)} />
+                    <div
+                      className="border-2 border-dashed border-base-300 rounded-xl p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => imageInputRef.current?.click()}
+                    >
+                      <Upload size={28} className="mx-auto text-base-content/30 mb-2" />
+                      <p className="text-sm text-base-content/50">
+                        {imageFile ? imageFile.name : 'Click to upload image (JPG, PNG, PDF page)'}
+                      </p>
+                    </div>
+                    <input ref={imageInputRef} type="file" accept="image/*,.pdf" className="hidden"
+                      onChange={e => setImageFile(e.target.files?.[0] ?? null)} />
+                    <button className="btn btn-primary gap-2" onClick={extractNotes}
+                      disabled={contentLoading || !imageFile}>
+                      {contentLoading ? <span className="loading loading-spinner loading-sm" /> : <Image size={16} />}
+                      {contentLoading ? 'Extracting…' : 'Extract Notes'}
+                    </button>
+                  </div>
+                </div>
+
+                {extractedNotes && (
+                  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                    <div className="card bg-base-100 shadow-md">
+                      <div className="card-body">
+                        <h3 className="font-bold mb-2">Structured Notes</h3>
+                        <pre className="text-sm text-base-content/80 whitespace-pre-wrap leading-relaxed font-sans">
+                          {extractedNotes.structuredNotes}
+                        </pre>
+                      </div>
+                    </div>
+                    <details className="collapse collapse-arrow bg-base-200">
+                      <summary className="collapse-title text-sm font-medium">Raw OCR Text</summary>
+                      <div className="collapse-content">
+                        <pre className="text-xs text-base-content/60 whitespace-pre-wrap">{extractedNotes.rawText}</pre>
+                      </div>
+                    </details>
+                  </motion.div>
+                )}
+              </div>
+            )}
+
+            {contentMode === 'audio' && (
+              <div className="space-y-4">
+                <div className="card bg-base-100 shadow-md">
+                  <div className="card-body space-y-3">
+                    <h2 className="font-bold text-lg">Summarize Lecture Audio</h2>
+                    <div
+                      className="border-2 border-dashed border-base-300 rounded-xl p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => audioInputRef.current?.click()}
+                    >
+                      <Mic size={28} className="mx-auto text-base-content/30 mb-2" />
+                      <p className="text-sm text-base-content/50">
+                        {audioFile ? audioFile.name : 'Click to upload audio (MP3, WAV, WebM)'}
+                      </p>
+                    </div>
+                    <input ref={audioInputRef} type="file" accept="audio/*" className="hidden"
+                      onChange={e => setAudioFile(e.target.files?.[0] ?? null)} />
+                    <button className="btn btn-primary gap-2" onClick={summarizeLecture}
+                      disabled={contentLoading || !audioFile}>
+                      {contentLoading ? <span className="loading loading-spinner loading-sm" /> : <Mic size={16} />}
+                      {contentLoading ? 'Summarizing…' : 'Summarize Lecture'}
+                    </button>
+                  </div>
+                </div>
+
+                {lectureSummary && (
+                  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                    {lectureSummary.keyPoints && (
+                      <div className="card bg-base-100 shadow-md">
+                        <div className="card-body">
+                          <h3 className="font-bold mb-2">Key Points</h3>
+                          <pre className="text-sm text-base-content/80 whitespace-pre-wrap leading-relaxed font-sans">
+                            {lectureSummary.keyPoints}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+                    {lectureSummary.reviewQuestions && (
+                      <div className="card bg-base-100 shadow-md">
+                        <div className="card-body">
+                          <h3 className="font-bold mb-2">Review Questions</h3>
+                          <pre className="text-sm text-base-content/80 whitespace-pre-wrap leading-relaxed font-sans">
+                            {lectureSummary.reviewQuestions}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+                    {lectureSummary.transcript && (
+                      <details className="collapse collapse-arrow bg-base-200">
+                        <summary className="collapse-title text-sm font-medium">Full Transcript</summary>
+                        <div className="collapse-content">
+                          <p className="text-sm text-base-content/60 whitespace-pre-wrap">{lectureSummary.transcript}</p>
+                        </div>
+                      </details>
+                    )}
+                  </motion.div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+
       </AnimatePresence>
     </div>
   );

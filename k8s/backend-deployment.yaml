@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jwt-secret
+  namespace: schoolportal
+type: Opaque
+stringData:
+  jwt-key: ZWF6eXNjaG9vbC1zZWNyZXQta2V5LXRoYXQtaXMtbG9uZy1lbm91Z2gtZm9yLWhzNTEy
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: schoolportal
+data:
+  PORT: "7000"
+  SPRING_PROFILES_ACTIVE: "prod"
+  DB_URL: "jdbc:postgresql://postgres:5432/schoolportal"
+  DB_DRIVER: "org.postgresql.Driver"
+  DB_USER: "schooluser"
+  DB_DIALECT: "org.hibernate.dialect.PostgreSQLDialect"
+  OLLAMA_BASE_URL: "http://ollama:11434"
+  AI_MODEL: "deepseek-r1:latest"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  CAMPUS_AI_SERVICE_URL: "http://campus-ai-service:8060"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: schoolportal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: ${REGISTRY}/school-ai-backend:latest
+          ports:
+            - containerPort: 7000
+          envFrom:
+            - configMapRef:
+                name: backend-config
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secret
+                  key: jwt-key
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7000
+            initialDelaySeconds: 40
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7000
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: schoolportal
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 7000
+      targetPort: 7000

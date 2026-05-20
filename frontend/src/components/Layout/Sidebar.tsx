@@ -2,7 +2,8 @@ import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import {
   LayoutDashboard, BookOpen, GraduationCap, ClipboardList,
-  Calendar, Bell, LogOut, Brain, TrendingUp, FileText, CalendarCog
+  Calendar, Bell, LogOut, Brain, TrendingUp, FileText, CalendarCog,
+  Cpu, AlertOctagon
 } from 'lucide-react';
 
 const navBase = [
@@ -18,7 +19,9 @@ const navBase = [
 ];
 
 const navAdmin = [
-  { to: '/timetable-generator', label: 'AI Timetable', icon: CalendarCog },
+  { to: '/timetable-generator', label: 'AI Timetable',  icon: CalendarCog },
+  { to: '/campus-twin',         label: 'Campus Twin',    icon: Cpu },
+  { to: '/anomaly-dashboard',   label: 'Anomaly Detect', icon: AlertOctagon },
 ];
 
 export default function Sidebar() {
