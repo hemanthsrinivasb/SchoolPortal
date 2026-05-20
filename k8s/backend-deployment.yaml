@@ -6,6 +6,15 @@ metadata:
 type: Opaque
 stringData:
   jwt-key: ZWF6eXNjaG9vbC1zZWNyZXQta2V5LXRoYXQtaXMtbG9uZy1lbm91Z2gtZm9yLWhzNTEy
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openai-secret
+  namespace: schoolportal
+type: Opaque
+stringData:
+  api-key: "${OPENAI_API_KEY}"  # kubectl create secret generic openai-secret --from-literal=api-key=sk-...
 
 ---
 apiVersion: v1
@@ -20,8 +29,7 @@ data:
   DB_DRIVER: "org.postgresql.Driver"
   DB_USER: "schooluser"
   DB_DIALECT: "org.hibernate.dialect.PostgreSQLDialect"
-  OLLAMA_BASE_URL: "http://ollama:11434"
-  AI_MODEL: "deepseek-r1:latest"
+  AI_MODEL: "gpt-4o-mini"
   KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
   CAMPUS_AI_SERVICE_URL: "http://campus-ai-service:8060"
 
@@ -60,6 +68,11 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: password
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openai-secret
+                  key: api-key
           readinessProbe:
             httpGet:
               path: /actuator/health

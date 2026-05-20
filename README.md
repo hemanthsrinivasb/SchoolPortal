@@ -1,6 +1,6 @@
 # AI Smart Campus Platform
 
-> **Full-stack AI-native campus OS** — intelligent tutoring, autonomous monitoring, digital twin forecasting, multimodal classroom, face-recognition attendance, voice chatbot, anomaly detection, Kafka event bus, and cloud-native deployment. Built on Spring Boot 3 + Spring AI + React 19 + TypeScript + Ollama.
+> **Full-stack AI-native campus OS** — intelligent tutoring, autonomous monitoring, digital twin forecasting, multimodal classroom, face-recognition attendance, voice chatbot, anomaly detection, Kafka event bus, and cloud-native deployment. Built on Spring Boot 3 + Spring AI + React 19 + TypeScript + OpenAI.
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.3-6DB33F?style=flat&logo=spring-boot)
@@ -46,7 +46,7 @@
 │              Spring Boot 3.3.3  (port 7000)                     │
 │  15 REST API Controllers                                         │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │            Spring AI ChatClient (Ollama)                  │  │
+│  │            Spring AI ChatClient (OpenAI gpt-4o-mini)       │  │
 │  │  TutorService│PerformancePredictionService│ExamAiService  │  │
 │  │  TimetableGeneratorService│CampusMonitorService(@Scheduled)│ │
 │  │  CampusTwinService│AnomalyDetectionService│ChatbotService │  │
@@ -75,7 +75,7 @@
 |---|---|---|---|
 | Backend | Spring Boot | 3.3.3 | Java 21, Maven |
 | AI | Spring AI | 1.0.0-M6 | ChatClient pattern |
-| LLM Runtime | Ollama | latest | deepseek-r1:latest |
+| LLM | OpenAI API | — | `gpt-4o-mini` (configurable via `AI_MODEL`) |
 | Auth | JWT + BCrypt | — | Spring Security 6 RBAC |
 | Database | PostgreSQL 16 | prod | H2 for local dev |
 | Cache | Caffeine | — | In-memory with 10m TTL |
@@ -271,35 +271,84 @@ SchoolPortal/
 
 ---
 
-## Quick Start
+## Prerequisites
 
-### Path A — Local H2 (zero external dependencies)
+### OpenAI API Key
+
+This project uses the **OpenAI API** (`gpt-4o-mini` by default) for all AI features — tutor, predictions, exam generation, timetable, campus monitor, digital twin, anomaly detection, chatbot, and multimodal classroom.
+
+**Step 1 — Get an API key**
+
+1. Go to [platform.openai.com](https://platform.openai.com) and sign up / log in
+2. Navigate to **API Keys** → click **Create new secret key**
+3. Copy the key (starts with `sk-...`) — you won't see it again
+
+**Step 2 — Fund your account** (required for API calls)
+
+- Add a payment method under **Billing → Add payment method**
+- `gpt-4o-mini` costs **~$0.15 per 1M input tokens** — a full development session typically costs a few cents
+- Optionally cap your spend under **Billing → Usage limits**
+
+**Step 3 — Set the environment variable**
 
 ```bash
-# Start Ollama and pull AI model
-ollama pull deepseek-r1:latest
+# macOS / Linux
+export OPENAI_API_KEY=sk-...
 
-# Start backend (H2 in-memory, Kafka disabled gracefully)
+# Windows PowerShell
+$env:OPENAI_API_KEY = "sk-..."
+
+# Windows CMD
+set OPENAI_API_KEY=sk-...
+```
+
+> **Tip:** Add the `export` line to your `~/.zshrc` or `~/.bashrc` so it persists across terminal sessions.
+
+---
+
+## Quick Start
+
+### Path A — Local H2 (minimal setup — just Java + Node + an API key)
+
+```bash
+# 1. Set your OpenAI API key (see Prerequisites above)
+export OPENAI_API_KEY=sk-...
+
+# 2. Start backend (H2 in-memory, Kafka disabled gracefully — no extra services needed)
 ./mvnw spring-boot:run
 
-# Start frontend
+# 3. Start frontend (new terminal)
 cd frontend && npm install && npm run dev
 ```
 
 Open http://localhost:5173 — login with `admin@eazyschool.com / admin123`.
 
-### Path B — Full Docker stack
+> The DataInitializer seeds admin + student accounts and sample courses on first run automatically.
+
+### Path B — Full Docker stack (6 services: postgres + kafka + campus-ai + backend + frontend)
+
+**Step 1 — Create a `.env` file** in the project root:
+
+```bash
+# .env
+OPENAI_API_KEY=sk-...
+```
+
+**Step 2 — Start all services:**
 
 ```bash
 docker compose up -d
+```
 
-# Pull AI model (first run)
-docker exec school-ollama ollama pull deepseek-r1:latest
+No model pulling required. The OpenAI API is called over HTTPS — no local GPU or Ollama installation needed.
 
-# Optional: Prometheus + Grafana monitoring
+**Step 3 (optional) — Add monitoring / logging overlays:**
+
+```bash
+# Prometheus + Grafana
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 
-# Optional: ELK centralized logging
+# ELK centralized logging
 docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d
 ```
 
@@ -319,20 +368,22 @@ docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d
 
 | Variable | Default | Description |
 |---|---|---|
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama LLM server |
-| `AI_MODEL` | `deepseek-r1:latest` | Chat model name |
+| **`OPENAI_API_KEY`** | *(required)* | Your OpenAI secret key — get it at platform.openai.com |
+| `AI_MODEL` | `gpt-4o-mini` | OpenAI chat model (e.g. `gpt-4o`, `gpt-4o-mini`) |
 | `DB_URL` | H2 in-memory | PostgreSQL JDBC URL in production |
 | `DB_USER` / `DB_PASSWORD` | `sa` / empty | Database credentials |
 | `JWT_SECRET` | base64 key | HMAC-SHA512 signing key |
 | `JWT_EXPIRATION` | `86400000` | Token TTL in milliseconds (24h) |
-| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka broker address |
-| `CAMPUS_AI_SERVICE_URL` | `http://localhost:8060` | Python microservice URL |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka broker address (app starts without Kafka) |
+| `CAMPUS_AI_SERVICE_URL` | `http://localhost:8060` | Python microservice URL (OCR, face, audio) |
 | `MAIL_HOST` | `smtp.gmail.com` | SMTP server (optional) |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | empty | SMTP credentials |
 | `DOCKER_USERNAME` / `DOCKER_PASSWORD` | — | GitHub Actions Docker Hub secrets |
+
+> **GitHub Actions:** Add `OPENAI_API_KEY` as a repository secret under **Settings → Secrets and variables → Actions** so the CI build step can start the Spring Boot application context successfully.
 
 ---
 
 ## Why This Project
 
-This platform demonstrates enterprise-grade AI application architecture at campus scale: event-driven Kafka pipeline decoupling attendance, grade, and submission events; Spring AI ChatClient integration with Ollama for 8 distinct AI services; autonomous scheduled background jobs with @Scheduled for daily campus monitoring; a Python FastAPI microservice handling computer-vision tasks (face recognition via `face_recognition` library, OCR via Tesseract, audio transcription via Whisper) integrated via RestTemplate; real-time notifications via WebSocket STOMP; Spring Security 6 JWT RBAC with dual filter chains; and Kubernetes-ready deployment with Prometheus observability and ELK centralized logging. Every AI feature uses structured prompting with deterministic output parsing — no hallucination-prone free-form responses.
+This platform demonstrates enterprise-grade AI application architecture at campus scale: OpenAI API integration via Spring AI's provider-agnostic `ChatClient` powering 8 distinct AI services; event-driven Kafka pipeline decoupling attendance, grade, and submission events; autonomous `@Scheduled` background jobs for daily campus monitoring and weekly anomaly detection; a Python FastAPI microservice handling computer-vision tasks (face recognition via `face_recognition`, OCR via Tesseract, audio transcription via Whisper) integrated via RestTemplate; real-time notifications via WebSocket STOMP; Spring Security 6 JWT RBAC with dual filter chains; and Kubernetes-ready deployment with Prometheus observability and ELK centralized logging. Every AI feature uses structured prompting with deterministic output parsing — no hallucination-prone free-form responses.

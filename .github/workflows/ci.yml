@@ -33,6 +33,7 @@ jobs:
           DB_PASSWORD: ""
           DB_DIALECT: org.hibernate.dialect.H2Dialect
           JWT_SECRET: ZWF6eXNjaG9vbC1zZWNyZXQta2V5LXRoYXQtaXMtbG9uZy1lbm91Z2gtZm9yLWhzNTEy
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4

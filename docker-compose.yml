@@ -21,16 +21,6 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # ── Ollama LLM runtime ────────────────────────────────────────────────────
-  ollama:
-    image: ollama/ollama:latest
-    container_name: school-ollama
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "11434:11434"
-    restart: unless-stopped
-
   # ── Kafka + Zookeeper (campus event bus) ──────────────────────────────────
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
@@ -80,8 +70,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
-      ollama:
-        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: prod
       PORT: 7000
@@ -92,8 +80,8 @@ services:
       DB_DIALECT: org.hibernate.dialect.PostgreSQLDialect
       JWT_SECRET: ZWF6eXNjaG9vbC1zZWNyZXQta2V5LXRoYXQtaXMtbG9uZy1lbm91Z2gtZm9yLWhzNTEy
       JWT_EXPIRATION: 86400000
-      OLLAMA_BASE_URL: http://ollama:11434
-      AI_MODEL: deepseek-r1:latest
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      AI_MODEL: gpt-4o-mini
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       CAMPUS_AI_SERVICE_URL: http://campus-ai-service:8060
       # Mail (optional)
@@ -119,5 +107,4 @@ services:
 
 volumes:
   postgres_data:
-  ollama_data:
   campus_ai_data:
