@@ -1,6 +1,7 @@
 package com.example.example1.service;
 
 import com.example.example1.model.*;
+import com.example.example1.model.CampusIntervention.InterventionType;
 import com.example.example1.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

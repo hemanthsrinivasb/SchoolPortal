@@ -14,21 +14,21 @@ export default function Navbar() {
   }, []);
 
   return (
-    <header className="h-14 bg-base-100 border-b border-base-200 flex items-center justify-end px-6 gap-4">
+    <header className="h-14 bg-[#11121a] border-b border-white/5 flex items-center justify-end px-6 gap-4">
       <div className="indicator">
         <span className={`indicator-item badge badge-error badge-xs ${unread === 0 ? 'hidden' : ''}`}>
           {unread}
         </span>
-        <a href="/notifications" className="btn btn-ghost btn-sm btn-circle">
+        <a href="/notifications" className="btn btn-ghost btn-sm btn-circle text-gray-400 hover:text-white hover:bg-white/5">
           <Bell size={18} />
         </a>
       </div>
       <div className="avatar placeholder">
-        <div className="bg-primary text-primary-content rounded-full w-8">
-          <span className="text-xs">{name?.[0]?.toUpperCase()}</span>
+        <div className="bg-gradient-to-tr from-[#8b5cf6] to-[#06b6d4] text-white rounded-full w-8 shadow-md">
+          <span className="text-xs font-semibold">{name?.[0]?.toUpperCase()}</span>
         </div>
       </div>
-      <span className="text-sm font-medium hidden sm:block">{name}</span>
+      <span className="text-sm font-medium text-gray-300 hidden sm:block">{name}</span>
     </header>
   );
 }

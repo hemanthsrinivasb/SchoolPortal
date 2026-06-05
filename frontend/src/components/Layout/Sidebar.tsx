@@ -30,11 +30,13 @@ export default function Sidebar() {
   const items = isAdmin ? [...navBase, ...navAdmin] : navBase;
 
   return (
-    <aside className="w-64 bg-base-100 shadow-lg flex flex-col">
+    <aside className="w-64 bg-[#11121a] border-r border-white/5 flex flex-col">
       {/* Logo */}
-      <div className="p-6 border-b border-base-200">
-        <h1 className="text-xl font-bold text-primary">EazySchool</h1>
-        <p className="text-xs text-base-content/50 mt-1">{role}</p>
+      <div className="p-6 border-b border-white/5">
+        <h1 className="text-lg font-bold tracking-tight bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] bg-clip-text text-transparent font-display">
+          AI Campus Manager
+        </h1>
+        <p className="text-[10px] text-gray-500 font-mono tracking-wider uppercase mt-1">{role}</p>
       </div>
 
       {/* Nav */}
@@ -44,8 +46,10 @@ export default function Sidebar() {
             key={to}
             to={to}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors
-               ${isActive ? 'bg-primary text-primary-content' : 'text-base-content hover:bg-base-200'}`
+              `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200
+               ${isActive 
+                 ? 'bg-gradient-to-r from-[#8b5cf6]/20 to-[#06b6d4]/10 text-white border-l-4 border-[#8b5cf6]' 
+                 : 'text-gray-400 hover:text-white hover:bg-white/5'}`
             }
           >
             <Icon size={18} />
@@ -55,11 +59,11 @@ export default function Sidebar() {
       </nav>
 
       {/* User footer */}
-      <div className="p-4 border-t border-base-200">
-        <p className="text-sm font-medium truncate">{name}</p>
+      <div className="p-4 border-t border-white/5">
+        <p className="text-sm font-medium text-gray-300 truncate">{name}</p>
         <button
           onClick={logout}
-          className="flex items-center gap-2 text-xs text-error mt-2 hover:underline"
+          className="flex items-center gap-2 text-xs text-rose-400 mt-2 hover:text-rose-300 transition-colors"
         >
           <LogOut size={14} /> Sign out
         </button>

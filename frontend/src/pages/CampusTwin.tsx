@@ -90,7 +90,7 @@ export default function CampusTwin() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-base-300" />
                   <XAxis dataKey="week" tickFormatter={w => `Week ${w}`} tick={{ fontSize: 12 }} />
                   <YAxis domain={[60, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(v: number) => [`${v}%`, 'Predicted Attendance']} />
+                  <Tooltip formatter={(v: any) => [`${v}%`, 'Predicted Attendance']} />
                   <Line
                     type="monotone" dataKey="predictedAttendancePct"
                     stroke="hsl(var(--p))" strokeWidth={2} dot={{ r: 5 }}
@@ -167,7 +167,7 @@ export default function CampusTwin() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-base-300" />
                   <XAxis type="number" tickFormatter={v => `${v}h`} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="facultyName" tick={{ fontSize: 11 }} width={80} />
-                  <Tooltip formatter={(v: number) => [`${v} hrs/week`]} />
+                  <Tooltip formatter={(v: any) => [`${v} hrs/week`]} />
                   <Bar dataKey="currentHours" radius={[0, 4, 4, 0]}>
                     {faculty.map((f, i) => (
                       <Cell key={i} fill={f.isOverloaded ? '#ef4444' : 'hsl(var(--p))'} />

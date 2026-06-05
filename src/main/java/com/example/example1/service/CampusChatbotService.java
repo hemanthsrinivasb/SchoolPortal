@@ -39,14 +39,24 @@ public class CampusChatbotService {
     @Value("classpath:admin_chat_prompt.txt")
     private Resource adminPrompt;
 
-    public String chat(String userMessage, Integer personId, String role) {
+    public String chat(String userMessage, Integer personId, String role, String pageContext) {
         String context = buildContext(personId, role);
         String systemPrompt = loadPrompt(role);
-        String fullPrompt = systemPrompt + "\n\n[CAMPUS DATA]\n" + context + "\n\n[STUDENT QUESTION]\n" + userMessage;
+        
+        StringBuilder fullPromptBuilder = new StringBuilder();
+        fullPromptBuilder.append(systemPrompt);
+        if (pageContext != null && !pageContext.isBlank()) {
+            fullPromptBuilder.append("\n\n[USER CURRENT PAGE/LOCATION CONTEXT]\n")
+                             .append(pageContext);
+        }
+        fullPromptBuilder.append("\n\n[CAMPUS DATA]\n")
+                         .append(context)
+                         .append("\n\n[USER QUESTION]\n")
+                         .append(userMessage);
 
         try {
             return chatClient.prompt()
-                    .user(fullPrompt)
+                    .user(fullPromptBuilder.toString())
                     .call()
                     .content();
         } catch (Exception e) {
@@ -58,6 +68,10 @@ public class CampusChatbotService {
     private String buildContext(Integer personId, String role) {
         if ("ADMIN".equalsIgnoreCase(role)) {
             return buildAdminContext();
+        } else if ("GUEST".equalsIgnoreCase(role)) {
+            return "You are an unauthenticated guest visitor. You can sign in using the demo credentials:\n" +
+                   "Email: admin@school.com\n" +
+                   "Password: admin123\n";
         }
         return buildStudentContext(personId);
     }
@@ -143,12 +157,17 @@ public class CampusChatbotService {
     }
 
     private String loadPrompt(String role) {
+        if ("GUEST".equalsIgnoreCase(role)) {
+            return "You are AI Campus Manager Assistant, a modern, ultra-cool AI companion for campus visitors and guests. " +
+                   "Help them learn about the platform, explain features, and guide them to log in using the prefilled demo admin account: admin@school.com / admin123.";
+        }
         try {
             Resource resource = "ADMIN".equalsIgnoreCase(role) ? adminPrompt : studentPrompt;
-            return resource.getContentAsString(StandardCharsets.UTF_8);
+            return resource.getContentAsString(StandardCharsets.UTF_8)
+                    .replace("EazySchool", "AI Campus Manager");
         } catch (IOException e) {
             log.warn("Failed to load prompt file: {}", e.getMessage());
-            return "You are a helpful school assistant.";
+            return "You are a helpful school assistant for AI Campus Manager.";
         }
     }
 }

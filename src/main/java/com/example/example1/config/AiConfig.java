@@ -1,7 +1,7 @@
 package com.example.example1.config;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestTemplate;
@@ -10,7 +10,7 @@ import org.springframework.web.client.RestTemplate;
 public class AiConfig {
 
     @Bean
-    public ChatClient chatClient(OllamaChatModel model) {
+    public ChatClient chatClient(ChatModel model) {
         return ChatClient.builder(model).build();
     }
 

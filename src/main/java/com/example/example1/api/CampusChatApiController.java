@@ -30,14 +30,20 @@ public class CampusChatApiController {
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserDetails userDetails) {
 
-        Person person = personRepository.readByEmail(userDetails.getUsername());
-        if (person == null) {
-            return ResponseEntity.status(401).build();
+        String message = body.getOrDefault("message", "");
+        String pageContext = body.getOrDefault("pageContext", "");
+        String role = "GUEST";
+        Integer personId = null;
+
+        if (userDetails != null && userDetails.getUsername() != null) {
+            Person person = personRepository.readByEmail(userDetails.getUsername());
+            if (person != null) {
+                role = person.getRoles().getRoleName();
+                personId = person.getPersonId();
+            }
         }
 
-        String message = body.getOrDefault("message", "");
-        String role    = person.getRoles().getRoleName();
-        String response = chatbotService.chat(message, person.getPersonId(), role);
+        String response = chatbotService.chat(message, personId, role, pageContext);
 
         return ResponseEntity.ok(Map.of("response", response, "role", role));
     }

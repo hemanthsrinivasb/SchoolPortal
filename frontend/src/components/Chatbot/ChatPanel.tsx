@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Trash2, Send, Bot, Mic, MicOff, Volume2, VolumeX, Settings } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useChatStore } from '../../store/chatStore';
 import api from '../../api/apiClient';
 
 // ── Browser speech API types ──────────────────────────────────────────────────
 declare global {
   interface Window {
-    SpeechRecognition?: new () => SpeechRecognition;
-    webkitSpeechRecognition?: new () => SpeechRecognition;
+    SpeechRecognition?: any;
+    webkitSpeechRecognition?: any;
   }
 }
 
@@ -22,6 +23,7 @@ const SUGGESTIONS = [
 
 export default function ChatPanel() {
   const { isOpen, toggleChat, messages, addMessage, setTyping, isTyping, clear } = useChatStore();
+  const location = useLocation();
 
   // ── Input & voice state ───────────────────────────────────────────────────
   const [input, setInput]               = useState('');
@@ -34,7 +36,43 @@ export default function ChatPanel() {
   const [spaceHeld, setSpaceHeld]       = useState(false);
 
   const bottomRef   = useRef<HTMLDivElement>(null);
-  const recogRef    = useRef<SpeechRecognition | null>(null);
+  const recogRef    = useRef<any>(null);
+
+  // ── Route map helper ──────────────────────────────────────────────────────
+  const getPageContext = (path: string) => {
+    switch (path) {
+      case '/login':
+        return 'The user is on the Sign In / Login page. Prefilled admin credentials (admin@school.com / admin123) are available on screen.';
+      case '/register':
+        return 'The user is on the Registration page.';
+      case '/dashboard':
+        return 'The user is on the main Dashboard page which displays the overview, stats, campus twin monitoring and quick links.';
+      case '/courses':
+        return 'The user is on the Courses page viewing all academic modules and their tuition fees.';
+      case '/grades':
+        return 'The user is on the Grades page tracking exam grades and GPA milestones.';
+      case '/assignments':
+        return 'The user is on the Assignments page checking task due dates and statuses.';
+      case '/timetable':
+        return 'The user is on the Timetable page viewing their weekly class schedule.';
+      case '/notifications':
+        return 'The user is on the Notifications page viewing alerts, security updates, and system logs.';
+      case '/tutor':
+        return 'The user is on the AI Tutor companion workspace.';
+      case '/predictions':
+        return 'The user is on the AI Predictive analytics page showing student failure risks, grade projections and enrollment trends.';
+      case '/exams':
+        return 'The user is on the Exam schedule and management dashboard.';
+      case '/timetable-generator':
+        return 'The user is on the AI Timetable Generator workspace.';
+      case '/campus-twin':
+        return 'The user is on the interactive 3D Campus Digital Twin layout page.';
+      case '/anomaly-dashboard':
+        return 'The user is on the Security & Anomaly Dashboard monitoring campus events.';
+      default:
+        return `The user is browsing the page at path: ${path}`;
+    }
+  };
 
   // ── Scroll to bottom on new messages ─────────────────────────────────────
   useEffect(() => {
@@ -85,11 +123,10 @@ export default function ChatPanel() {
     recog.continuous = false;
     recog.interimResults = false;
 
-    recog.onresult = (event: SpeechRecognitionEvent) => {
+    recog.onresult = (event: any) => {
       const transcript = event.results[0]?.[0]?.transcript ?? '';
       if (transcript) {
         setInput(prev => prev ? `${prev} ${transcript}` : transcript);
-        // Auto-send after 1.5 s silence (handled by recognition end)
       }
     };
 
@@ -140,14 +177,16 @@ export default function ChatPanel() {
     addMessage('user', msg);
     setTyping(true);
     try {
-      const res = await api.post('/campus-chat/message', { message: msg });
+      const contextDesc = getPageContext(location.pathname);
+      const res = await api.post('/campus-chat/message', { message: msg, pageContext: contextDesc });
       const reply: string = res.data.response;
       addMessage('assistant', reply);
       speak(reply);
-    } catch {
-      const err = 'Sorry, the AI assistant is temporarily unavailable.';
-      addMessage('assistant', err);
-      speak(err);
+    } catch (err) {
+      console.error(err);
+      const errMsg = 'Sorry, the AI assistant is temporarily unavailable.';
+      addMessage('assistant', errMsg);
+      speak(errMsg);
     } finally {
       setTyping(false);
     }
@@ -157,44 +196,44 @@ export default function ChatPanel() {
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed bottom-24 right-6 z-50 w-96 max-h-[75vh] flex flex-col bg-base-100 rounded-2xl shadow-2xl border border-base-200 overflow-hidden"
+          className="fixed bottom-24 right-6 z-[999] w-96 max-h-[75vh] flex flex-col bg-[#11121a]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_0_50px_-12px_rgba(139,92,246,0.4)] overflow-hidden"
           initial={{ opacity: 0, y: 40, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 40, scale: 0.95 }}
           transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-primary to-secondary text-white shrink-0">
+          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-[#8b5cf6] to-[#06b6d4] text-white shrink-0 shadow-md">
             <div className="flex items-center gap-2">
-              <Bot size={20} />
-              <span className="font-semibold text-sm">Campus AI Assistant</span>
+              <Bot size={20} className="text-cyan-200 animate-bounce" style={{ animationDuration: '3s' }} />
+              <span className="font-semibold text-sm tracking-wide font-display">Campus AI Assistant</span>
               {listening && (
-                <span className="flex items-center gap-1 text-xs bg-white/20 rounded-full px-2 py-0.5">
-                  <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse" />
-                  Listening
+                <span className="flex items-center gap-1 text-[10px] bg-red-500/20 text-red-300 rounded-full px-2 py-0.5 border border-red-500/30">
+                  <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-ping" />
+                  Live
                 </span>
               )}
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <button
                 onClick={() => setVoiceResponse(v => !v)}
-                className={`btn btn-ghost btn-xs text-white opacity-80 hover:opacity-100 ${voiceResponse ? 'opacity-100' : ''}`}
+                className={`p-1 rounded-md hover:bg-white/10 transition-colors text-white/80 hover:text-white ${voiceResponse ? 'text-white bg-white/10' : ''}`}
                 title="Toggle voice responses"
               >
                 {voiceResponse ? <Volume2 size={14} /> : <VolumeX size={14} />}
               </button>
               <button
                 onClick={() => setShowSettings(s => !s)}
-                className="btn btn-ghost btn-xs text-white opacity-80 hover:opacity-100"
+                className="p-1 rounded-md hover:bg-white/10 transition-colors text-white/80 hover:text-white"
                 title="Voice settings"
               >
                 <Settings size={14} />
               </button>
-              <button onClick={clear} className="btn btn-ghost btn-xs text-white opacity-80 hover:opacity-100">
+              <button onClick={clear} className="p-1 rounded-md hover:bg-white/10 transition-colors text-white/80 hover:text-white" title="Clear chat">
                 <Trash2 size={14} />
               </button>
-              <button onClick={toggleChat} className="btn btn-ghost btn-xs text-white opacity-80 hover:opacity-100">
-                <X size={16} />
+              <button onClick={toggleChat} className="p-1 rounded-md hover:bg-white/10 transition-colors text-white/80 hover:text-white" title="Close chat">
+                <X size={15} />
               </button>
             </div>
           </div>
@@ -203,49 +242,60 @@ export default function ChatPanel() {
           <AnimatePresence>
             {showSettings && (
               <motion.div
-                className="bg-base-200 px-4 py-3 border-b border-base-300 shrink-0 space-y-2"
+                className="bg-white/5 border-b border-white/5 px-4 py-3 shrink-0 space-y-2"
                 initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
               >
-                <p className="text-xs font-semibold text-base-content/70">Voice Settings</p>
+                <p className="text-[11px] font-semibold text-gray-400">Voice Settings</p>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-base-content/60 w-16">Rate {speechRate.toFixed(1)}x</span>
+                  <span className="text-[10px] text-gray-500 w-16">Rate {speechRate.toFixed(1)}x</span>
                   <input
                     type="range" min={0.5} max={2} step={0.1} value={speechRate}
                     onChange={e => setSpeechRate(Number(e.target.value))}
-                    className="range range-xs range-primary flex-1"
+                    className="range range-xs accent-[#8b5cf6] flex-1 cursor-pointer bg-white/10"
                   />
                 </div>
                 {voices.length > 0 && (
                   <select
                     value={selectedVoice}
                     onChange={e => setSelectedVoice(e.target.value)}
-                    className="select select-bordered select-xs w-full"
+                    className="w-full bg-[#1e1f29] border border-white/10 rounded-md px-2 py-1 text-xs text-gray-300 focus:outline-none focus:border-[#8b5cf6]"
                   >
                     {voices.map(v => (
                       <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
                     ))}
                   </select>
                 )}
-                <p className="text-xs text-base-content/40">Hold Space anywhere to talk (push-to-talk)</p>
+                <p className="text-[9px] text-gray-500">Hold Spacebar on the page body to speak (push-to-talk)</p>
               </motion.div>
             )}
           </AnimatePresence>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0 bg-gradient-to-b from-[#11121a]/20 to-[#0e0f14]/50">
             {messages.length === 0 && (
-              <div className="text-center py-4">
-                <p className="text-sm text-base-content/50 mb-3">Ask me about your schedule, grades, or assignments!</p>
-                <div className="flex flex-wrap gap-1 justify-center">
+              <div className="text-center py-4 space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#8b5cf6] to-[#06b6d4] flex items-center justify-center shadow-lg shadow-purple-500/10">
+                    <Bot size={24} className="text-white" />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold text-white font-display">Chat with AI Campus Manager</h4>
+                  <p className="text-xs text-gray-400 max-w-[80%] mx-auto">Ask me about schedule, grades, assignments, or platform features!</p>
+                </div>
+                <div className="flex flex-col gap-1.5 px-2">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} onClick={() => send(s)}
-                      className="btn btn-xs btn-ghost border border-base-300 text-xs hover:border-primary hover:text-primary">
+                    <button
+                      key={s}
+                      onClick={() => send(s)}
+                      className="w-full text-left text-xs bg-white/5 border border-white/5 hover:border-[#8b5cf6]/40 hover:bg-[#8b5cf6]/10 text-gray-300 px-3.5 py-2.5 rounded-xl transition-all duration-200"
+                    >
                       {s}
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-base-content/30 mt-3">🎤 Click the mic or hold Space to speak</p>
+                <p className="text-[10px] text-gray-500 mt-2">🎤 Click the mic or hold Spacebar to speak</p>
               </div>
             )}
 
@@ -254,10 +304,10 @@ export default function ChatPanel() {
                 className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               >
-                <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap
+                <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-sm
                   ${m.role === 'user'
-                    ? 'bg-primary text-primary-content rounded-br-sm'
-                    : 'bg-base-200 text-base-content rounded-bl-sm'}`}>
+                    ? 'bg-[#8b5cf6] text-white rounded-br-none'
+                    : 'bg-white/5 border border-white/5 text-gray-200 rounded-bl-none'}`}>
                   {m.content}
                 </div>
               </motion.div>
@@ -265,9 +315,9 @@ export default function ChatPanel() {
 
             {isTyping && (
               <div className="flex justify-start">
-                <div className="bg-base-200 rounded-2xl rounded-bl-sm px-4 py-2.5 flex gap-1">
+                <div className="bg-white/5 rounded-2xl rounded-bl-none px-4 py-3 flex gap-1 items-center">
                   {[0, 1, 2].map((i) => (
-                    <span key={i} className="w-1.5 h-1.5 bg-base-content/40 rounded-full animate-bounce"
+                    <span key={i} className="w-1.5 h-1.5 bg-[#8b5cf6] rounded-full animate-bounce"
                       style={{ animationDelay: `${i * 0.15}s` }} />
                   ))}
                 </div>
@@ -277,17 +327,17 @@ export default function ChatPanel() {
           </div>
 
           {/* Input */}
-          <div className="p-3 border-t border-base-200 shrink-0">
+          <div className="p-3 border-t border-white/5 bg-[#0e0f14] shrink-0">
             <div className="flex gap-2">
               <button
                 onClick={toggleListening}
-                className={`btn btn-sm ${listening ? 'btn-error animate-pulse' : 'btn-outline'}`}
+                className={`btn btn-sm min-h-0 h-9 rounded-lg border-white/10 hover:bg-white/5 ${listening ? 'bg-red-500/20 border-red-500/30 text-red-400 hover:bg-red-500/20' : 'bg-transparent text-gray-400'}`}
                 title={listening ? 'Stop listening' : 'Start voice input'}
               >
-                {listening ? <MicOff size={16} /> : <Mic size={16} />}
+                {listening ? <MicOff size={15} /> : <Mic size={15} />}
               </button>
               <input
-                className="input input-bordered input-sm flex-1 text-sm"
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#8b5cf6]/50 focus:ring-1 focus:ring-[#8b5cf6]/30"
                 placeholder={listening ? 'Listening…' : 'Ask anything…'}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -295,11 +345,11 @@ export default function ChatPanel() {
                 disabled={isTyping}
               />
               <button
-                className="btn btn-primary btn-sm"
+                className="h-9 w-9 flex items-center justify-center bg-gradient-to-tr from-[#8b5cf6] to-[#06b6d4] hover:from-[#7c3aed] hover:to-[#0891b2] text-white rounded-lg border-0 disabled:opacity-50 transition-all duration-200"
                 onClick={() => send(input)}
                 disabled={isTyping || !input.trim()}
               >
-                <Send size={16} />
+                <Send size={14} />
               </button>
             </div>
           </div>

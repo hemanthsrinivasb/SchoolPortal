@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { GraduationCap } from 'lucide-react';
 import api from '../api/apiClient';
 
